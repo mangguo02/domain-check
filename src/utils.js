@@ -6,9 +6,9 @@ export function getConfig(env) {
         siteName: env.SITENAME || "域名到期监控",
         siteIcon: env.ICON || 'https://pan.811520.xyz/icon/domain-check.png',
         bgimgURL: env.BGIMG || 'https://pan.811520.xyz/icon/bg_light.webp',
-        githubURL: env.GITHUB_URL || 'https://github.com/yutian81/domain-check',
-        blogURL: env.BLOG_URL || 'https://blog.notett.com/post/2025/11/251118-domain-check/',
-        blogName: env.BLOG_NAME || 'QingYun Blog',
+        githubURL: env.GITHUB_URL || 'https://github.com/mangguo02/domain-check',
+        blogURL: env.BLOG_URL || '',
+        blogName: env.BLOG_NAME || '',
         password: env.PASSWORD || "123123",
         days: Number(env.DAYS || 30), // 用于前端即将到期判断
         tgid: env.TGID || env.TG_CHAT_ID,
@@ -84,7 +84,7 @@ export async function fetchDomainFromAPI(env, domainName) {
 
 // TG通知函数
 export async function sendtgMessage(message, tgid, tgtoken) {
-    if (!tgid || !tgtoken) return;
+    if (!tgid || !tgtoken) return false;
     const url = `https://api.telegram.org/bot${tgtoken}/sendMessage`;
     const params = {
         chat_id: tgid,
@@ -92,12 +92,70 @@ export async function sendtgMessage(message, tgid, tgtoken) {
         parse_mode: "HTML"
     };
     try {
-        await fetch(url, {
+        const resp = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(params),
         });
+        if (!resp.ok) {
+            console.error('Telegram 消息推送失败，状态码:', resp.status);
+            return false;
+        }
+        return true;
     } catch (error) {
         console.error('Telegram 消息推送失败:', error);
+        return false;
     }
+}
+
+// ---------------- 应用设置（KV: APP_SETTINGS） ----------------
+// 只存：passwordHash（SHA-256 十六进制，永不返回给前端）、
+// tgChatId / tgBotToken（KV 覆盖，优先于环境变量，永不返回明文）。
+
+export const APP_SETTINGS_KEY = 'APP_SETTINGS';
+
+export async function getAppSettings(env) {
+    if (!env.DOMAIN_KV) return {};
+    try {
+        const data = await env.DOMAIN_KV.get(APP_SETTINGS_KEY, { type: 'json' });
+        return (data && typeof data === 'object') ? data : {};
+    } catch (e) {
+        console.error('读取 APP_SETTINGS 失败:', e.message);
+        return {};
+    }
+}
+
+export async function setAppSettings(env, patch) {
+    if (!env.DOMAIN_KV) {
+        throw new Error('未配置KV命名空间 DOMAIN_KV。请检查您的配置');
+    }
+    const current = await getAppSettings(env);
+    const next = { ...current, ...patch };
+    await env.DOMAIN_KV.put(APP_SETTINGS_KEY, JSON.stringify(next));
+    return next;
+}
+
+// SHA-256 十六进制摘要（Workers 内置 WebCrypto）
+export async function sha256Hex(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// TG 配置：KV 里填了就优先用 KV，否则回退到环境变量
+export async function getTgConfig(env) {
+    const config = getConfig(env);
+    const settings = await getAppSettings(env);
+    return {
+        tgid: settings.tgChatId || config.tgid || '',
+        tgtoken: settings.tgBotToken || config.tgtoken || '',
+        fromKV: Boolean(settings.tgChatId || settings.tgBotToken),
+    };
+}
+
+// Chat ID 打码：只留后 4 位
+export function maskChatId(id) {
+    if (id === undefined || id === null || id === '') return '';
+    const str = String(id);
+    if (str.length <= 4) return '****';
+    return '****' + str.slice(-4);
 }

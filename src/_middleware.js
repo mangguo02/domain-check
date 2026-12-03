@@ -1,20 +1,53 @@
 // src/_middleware.js
 
-import { getConfig } from './utils';
+import { getConfig, getAppSettings, sha256Hex } from './utils';
 
-// 认证逻辑
-export async function authenticate(request, env) {
-    const config = getConfig(env);
+// 从 Cookie 里取出 auth 值（登录时写入的就是密码本身）
+function getAuthTokenFromCookie(request) {
     const cookie = request.headers.get('Cookie');
-    let authToken = null;
-    if (cookie) {
-        const match = cookie.match(/auth=([^;]+)/);
-        if (match) authToken = match[1];
+    if (!cookie) return null;
+    const match = cookie.match(/auth=([^;]+)/);
+    if (!match) return null;
+    try {
+        return decodeURIComponent(match[1]);
+    } catch (e) {
+        return match[1];
     }
-    const isAuthenticated = authToken === config.password;
-    if (isAuthenticated) return null; 
+}
 
+// 校验明文密码是否通过：环境变量 PASSWORD 永远是兜底，
+// KV 里通过设置面板改的密码（SHA-256 哈希）同样通过。
+// 两者任一通过即可，防止改密后把自己锁在外面。
+export async function checkPassword(password, env) {
+    if (password === undefined || password === null) return false;
+    const config = getConfig(env);
+    if (password === config.password) return true;
+    const settings = await getAppSettings(env);
+    if (settings.passwordHash) {
+        const hash = await sha256Hex(String(password));
+        if (hash === settings.passwordHash) return true;
+    }
+    return false;
+}
+
+// 当前请求是否已登录
+export async function isAuthenticated(request, env) {
+    const authToken = getAuthTokenFromCookie(request);
+    if (!authToken) return false;
+    return checkPassword(authToken, env);
+}
+
+// 认证逻辑（页面请求用：未登录则 302 到 /login）
+export async function authenticate(request, env) {
+    if (await isAuthenticated(request, env)) return null;
     return Response.redirect(new URL('/login', request.url), 302);
+}
+
+// 下发 auth Cookie（Cookie 值就是密码本身，7 天有效期）
+export function buildAuthCookie(password) {
+    const expires = new Date();
+    expires.setDate(expires.getDate() + 7);
+    return `auth=${encodeURIComponent(password)}; Expires=${expires.toUTCString()}; HttpOnly; Path=/; Secure; SameSite=Lax`;
 }
 
 // 登录处理逻辑
@@ -25,16 +58,13 @@ export async function handleLogin(request, env) {
         return new Response(html, { headers: { 'Content-Type': 'text/html' } });
     } else if (request.method === 'POST') {
         let password;
-        const contentType = request.headers.get('content-type') || '';
         try {
             const formData = await request.formData();
             password = formData.get('password');
-            if (password === config.password) {
-                const expires = new Date();
-                expires.setDate(expires.getDate() + 7);
+            if (await checkPassword(password, env)) {
                 const headers = new Headers();
                 headers.set('Location', '/');
-                headers.set('Set-Cookie', `auth=${password}; Expires=${expires.toUTCString()}; HttpOnly; Path=/; Secure; SameSite=Lax`);
+                headers.set('Set-Cookie', buildAuthCookie(password));
                 return new Response(null, { status: 302, headers: headers });
             } else {
                 const html = generateLoginPage(true, config.siteName, config.siteIcon, config.bgimgURL, config.githubURL, config.blogURL, config.blogName);
@@ -50,6 +80,10 @@ export async function handleLogin(request, env) {
 // 生成登录页面HTML
 export function generateLoginPage(showError = false, siteName, siteIcon, bgimgURL, githubURL, blogURL, blogName) {
   const currentYear = new Date().getFullYear();
+  // 没有配置博客链接时不渲染博客链接
+  const blogLink = (blogURL && blogName) ? `<span>|</span>
+            <a href="${blogURL}" target="_blank">
+              <i class="fas fa-blog"></i> ${blogName}</a>` : '';
     return `
     <!DOCTYPE html>
     <html lang="zh-CN">
@@ -196,11 +230,9 @@ export function generateLoginPage(showError = false, siteName, siteIcon, bgimgUR
         </form>
         <div class="footer">
           <p>
-            <span>Copyright © ${currentYear} Yutian81</span><span>|</span>
+            <span>Copyright © ${currentYear} mangguo02</span><span>|</span>
             <a href="${githubURL}" target="_blank">
-              <i class="fab fa-github"></i> Github</a><span>|</span>
-            <a href="${blogURL}" target="_blank">
-              <i class="fas fa-blog"></i> ${blogName}</a>
+              <i class="fab fa-github"></i> Github</a>${blogLink}
           </p>
         </div>
       </div>
