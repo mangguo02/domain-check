@@ -1,6 +1,6 @@
 export const HTML_CSS = `
 /* ===== 域名哨兵 · 方案 1 松石专业（默认主题） =====
-   配色通过 CSS 变量切换：松石专业 / 雾蓝暗色 / 暖纸极简 / 深空暗色。
+   配色通过 CSS 变量切换：松石专业 / 雾蓝暗色 / 暖纸极简 / 紫夜暗色。
    主题由设置面板切换，存在 localStorage（dc-theme），刷新后保持。 */
 *{box-sizing:border-box}
 :root,[data-theme="teal"]{
@@ -64,23 +64,23 @@ export const HTML_CSS = `
   --font-head:Georgia,"Songti SC","STSong",serif;
 }
 [data-theme="deep"]{
-  --page-bg:#0A0E14; --side-bg:#0D131C; --side-ink:#C9D6E8; --side-dim:#7C8AA0;
-  --side-active-bg:#182234; --side-hover-bg:#111827;
-  --side-cnt-bg:#182234; --side-cnt-ink:#7DD3FC;
-  --accent:#38BDF8; --accent-hover:#0EA5E9; --accent-soft:#12283A; --accent-ink:#7DD3FC;
-  --accent-on:#082F49;
-  --ink:#E5EAF1; --muted:#8B98AB; --line:#1E293B; --line-strong:#2A3648;
-  --card:#111827; --input-bg:#0A0E14; --input-border:#2A3648; --input-ink:#E5EAF1;
-  --chip-bg:#111827; --chip-ink:#A9B8CC; --chip-border:#2A3648;
-  --ghost-bg:#111827; --ghost-border:#2A3648; --ghost-ink:#C9D6E8;
-  --modal-bg:#111827; --overlay:rgba(2,6,12,.7);
+  --page-bg:#16121F; --side-bg:#100C18; --side-ink:#DDD3F0; --side-dim:#9A8BB8;
+  --side-active-bg:#2E2344; --side-hover-bg:#1E1729;
+  --side-cnt-bg:#2E2344; --side-cnt-ink:#C4B5FD;
+  --accent:#A78BFA; --accent-hover:#8B6FE8; --accent-soft:#2E2344; --accent-ink:#C4B5FD;
+  --accent-on:#fff;
+  --ink:#E9E4F5; --muted:#9A8BB8; --line:#2C2438; --line-strong:#3A2F4D;
+  --card:#1E1729; --input-bg:#100C18; --input-border:#3A2F4D; --input-ink:#EDE8F7;
+  --chip-bg:#1E1729; --chip-ink:#B9A8D8; --chip-border:#3A2F4D;
+  --ghost-bg:#1E1729; --ghost-border:#3A2F4D; --ghost-ink:#DDD3F0;
+  --modal-bg:#1E1729; --overlay:rgba(10,6,18,.72);
   --shadow:0 24px 60px rgba(0,0,0,.55);
-  --bar-track:#1E293B;
-  --fill-ok:#38BDF8; --fill-warn:#F59E0B; --fill-bad:#F87171;
-  --stat-alert-bg:rgba(245,158,11,.08); --stat-alert-border:#7c5410;
-  --stat-danger-bg:rgba(248,113,113,.08); --stat-danger-border:#5A2323;
-  --danger:#F87171; --danger-border:#5A2323; --danger-bg:#2A1414;
-  --warn:#F59E0B;
+  --bar-track:#2C2438;
+  --fill-ok:#A78BFA; --fill-warn:#F5B544; --fill-bad:#F26D6D;
+  --stat-alert-bg:rgba(245,181,68,.08); --stat-alert-border:#8a6d1f;
+  --stat-danger-bg:rgba(242,109,109,.08); --stat-danger-border:#5A3038;
+  --danger:#F26D6D; --danger-border:#5A3038; --danger-bg:#2A1A1E;
+  --warn:#F5B544;
   --font-head:inherit;
 }
 
@@ -97,7 +97,7 @@ a{color:var(--accent)}
 .logo{width:38px;height:38px;border-radius:10px;background:#2DD4BF;color:#062E29;display:grid;place-items:center;font-weight:900;font-size:18px;flex:none}
 [data-theme="mist"] .logo{background:#2E7CD6;color:#fff}
 [data-theme="paper"] .logo{background:#B4532A;color:#FFF7ED}
-[data-theme="deep"] .logo{background:#38BDF8;color:#082F49}
+[data-theme="deep"] .logo{background:#A78BFA;color:#fff}
 .brand b{color:#fff;font-size:16px;display:block;line-height:1.2;font-family:var(--font-head)}
 .brand span{font-size:11.5px;color:var(--side-dim)}
 .nav a{display:flex;justify-content:space-between;align-items:center;color:var(--side-ink);text-decoration:none;padding:10px 11px;border-radius:9px;font-weight:600;cursor:pointer}
@@ -110,7 +110,7 @@ a{color:var(--accent)}
 .gh-link{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.10);color:#7DD3C8;text-decoration:none}
 [data-theme="mist"] .gh-link{color:#7FB3F0}
 [data-theme="paper"] .gh-link{color:#E8B48F}
-[data-theme="deep"] .gh-link{color:#7DD3FC}
+[data-theme="deep"] .gh-link{color:#C4B5FD}
 .gh-link:hover{background:rgba(255,255,255,.20);color:#fff}
 .gh-link svg{width:22px;height:22px;fill:currentColor;display:block}
 

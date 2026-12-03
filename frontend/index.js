@@ -131,7 +131,7 @@ export function HTML_TEMPLATE (siteName, siteIcon, bgimgURL, githubURL, blogURL,
                         <button type="button" class="theme-opt" data-theme-opt="teal"><span class="sw"><i style="background:#0F766E"></i><i style="background:#F6F8F6"></i><i style="background:#0E3B34"></i></span><span><b>松石专业</b><span>默认 · 浅绿纸感底 + 深青</span></span></button>
                         <button type="button" class="theme-opt" data-theme-opt="mist"><span class="sw"><i style="background:#2E7CD6"></i><i style="background:#10151D"></i><i style="background:#171E29"></i></span><span><b>雾蓝暗色</b><span>深蓝灰底 + 雾蓝点缀</span></span></button>
                         <button type="button" class="theme-opt" data-theme-opt="paper"><span class="sw"><i style="background:#B4532A"></i><i style="background:#FBF7EF"></i><i style="background:#2B2118"></i></span><span><b>暖纸极简</b><span>纸感底 + 衬线标题</span></span></button>
-                        <button type="button" class="theme-opt" data-theme-opt="deep"><span class="sw"><i style="background:#38BDF8"></i><i style="background:#0A0E14"></i><i style="background:#111827"></i></span><span><b>深空暗色</b><span>深空底 + 天蓝点缀</span></span></button>
+                        <button type="button" class="theme-opt" data-theme-opt="deep"><span class="sw"><i style="background:#A78BFA"></i><i style="background:#16121F"></i><i style="background:#1E1729"></i></span><span><b>紫夜暗色</b><span>深紫底 + 紫罗兰点缀</span></span></button>
                     </div>
                 </div>
 
