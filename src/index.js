@@ -5,7 +5,8 @@ import { getConfig } from './utils';
 import { HTML_TEMPLATE } from '../frontend/index';
 import { onRequest as configApi } from './api/config';
 import { onRequest as domainsApi } from './api/domains';
-import { checkDomainsScheduled } from './cron';
+import { onRequest as settingsApi } from './api/settings';
+import { checkDomainsScheduled, getLastCheck } from './cron';
 import { authenticate, handleLogin } from './_middleware';
 
 export default {
@@ -26,12 +27,16 @@ export default {
             
             try {
                 const expiringDomains = await checkDomainsScheduled(env); 
+                const notifiedCount = expiringDomains.filter(d => d.notified).length;
+                const skippedCount = expiringDomains.filter(d => d.alreadySentToday).length;
                 const responseBody = {
                     success: true,
                     message: expiringDomains.length > 0 
-                             ? `已找到 ${expiringDomains.length} 个即将到期的域名，Telegram通知已尝试发送。`
+                             ? `已找到 ${expiringDomains.length} 个即将到期的域名，其中 ${notifiedCount} 个已发送 Telegram 通知${skippedCount > 0 ? `，${skippedCount} 个今天已通知过，不再重复发送` : ''}。`
                              : "没有即将到期的域名。",
                     expiringCount: expiringDomains.length,
+                    notifiedCount: notifiedCount,
+                    skippedCount: skippedCount,
                     domains: expiringDomains
                 };
                 
@@ -72,6 +77,15 @@ export default {
             const context = { request, env, ctx, next: () => {} };
             if (url.pathname === '/api/domains') {
                 return domainsApi(context);
+            }
+            if (url.pathname === '/api/settings') {
+                return settingsApi(context);
+            }
+            if (url.pathname === '/api/check-log') {
+                const lastCheck = await getLastCheck(env);
+                return new Response(JSON.stringify(lastCheck || { checkedAt: null, total: 0, results: [] }), {
+                    headers: { 'Content-Type': 'application/json' },
+                });
             }
             return new Response('API Not Found', { status: 404 });
         }

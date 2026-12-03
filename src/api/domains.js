@@ -2,6 +2,39 @@ import { isPrimaryDomain, fetchDomainFromAPI } from '../utils';
 
 const KV_KEY = 'DOMAIN_LIST';
 
+// 规范化一条域名记录：
+// - 分组为单选：groups 只存单个分组名；读到旧的逗号分隔数据时取第一个
+// - notifyDays：0–365 的整数，无效值丢弃（用全局 DAYS）
+// - remark：去首尾空白，最长 200 字
+export function normalizeDomain(d) {
+    if (!d || typeof d !== 'object') return d;
+    const out = { ...d };
+    if (typeof out.groups === 'string') {
+        out.groups = out.groups.split(',').map(g => g.trim()).filter(g => g)[0] || '';
+    } else if (out.groups === undefined || out.groups === null) {
+        out.groups = '';
+    }
+    if (out.notifyDays === null || out.notifyDays === '') {
+        // 留空表示用全局默认天数：不存这个键
+        delete out.notifyDays;
+    } else if (out.notifyDays !== undefined) {
+        const n = parseInt(out.notifyDays, 10);
+        if (Number.isFinite(n)) {
+            out.notifyDays = Math.max(0, Math.min(365, n));
+        } else {
+            delete out.notifyDays;
+        }
+    }
+    if (typeof out.remark === 'string') {
+        out.remark = out.remark.trim().slice(0, 200);
+    }
+    if (out.renewalPeriod !== undefined && out.renewalPeriod !== null && out.renewalPeriod !== '') {
+        const p = parseInt(out.renewalPeriod, 10);
+        out.renewalPeriod = Number.isFinite(p) && p > 0 ? p : null;
+    }
+    return out;
+}
+
 // 从KV中获取域名列表
 export async function getDomainsFromKV(env) {
     if (!env.DOMAIN_KV) {
@@ -45,11 +78,11 @@ async function handlePostDomain(request, env) {
             const apiData = await fetchDomainFromAPI(env, domainName);
             
             if (apiData) {
-                // 自动填充 WHOIS 查到的信息
-                newDomainData.registrationDate = apiData.registrationDate;
-                newDomainData.expirationDate = apiData.expirationDate;
-                newDomainData.system = apiData.system;
-                newDomainData.systemURL = apiData.systemURL;
+                // 只填充用户留空的字段，不覆盖用户已填的内容
+                if (!newDomainData.registrationDate) newDomainData.registrationDate = apiData.registrationDate;
+                if (!newDomainData.expirationDate) newDomainData.expirationDate = apiData.expirationDate;
+                if (!newDomainData.system) newDomainData.system = apiData.system;
+                if (!newDomainData.systemURL) newDomainData.systemURL = apiData.systemURL;
                 console.log(`WHOIS 填充成功: 到期日期 ${apiData.expirationDate}`);
             } else if (!isEdit) {
                 // 如果是新增，且 WHOIS 查询失败，则要求手动输入
@@ -60,15 +93,26 @@ async function handlePostDomain(request, env) {
             }
         }
 
-        // 必填项检查逻辑 (针对所有未被 WHOIS 成功填充的域名)
-        if (!newDomainData.expirationDate) {
-            if (!newDomainData.registrationDate || !newDomainData.system || !newDomainData.expirationDate || !newDomainData.systemURL) {
-                return new Response(JSON.stringify({ error: '信息不完整：注册/到期时间、注册商名称和URL为必填项。' }), { 
-                    status: 422,
-                    headers: { 'Content-Type': 'application/json' }
-                });
+        // 编辑时日期留空：沿用已存的日期（前端编辑表单不强制重填）
+        if (isEdit && (!newDomainData.expirationDate || !newDomainData.registrationDate)) {
+            const existing = allDomains.find(d => d.domain === originalDomainName);
+            if (existing) {
+                if (!newDomainData.expirationDate) newDomainData.expirationDate = existing.expirationDate;
+                if (!newDomainData.registrationDate) newDomainData.registrationDate = existing.registrationDate;
             }
         }
+
+        // 必填项检查：注册时间与到期时间必填；注册商名称不再是必填项
+        // （前端不再提供注册商输入框；编辑时不传 system 键则保留已存值）
+        if (!newDomainData.registrationDate || !newDomainData.expirationDate) {
+            return new Response(JSON.stringify({ error: '信息不完整：注册时间和到期时间为必填项（一级域名可留空自动查询）。' }), { 
+                status: 422,
+                headers: { 'Content-Type': 'application/json' }
+            });
+        }
+
+        // 规范化新字段（分组单选、notifyDays、remark 等）
+        newDomainData = normalizeDomain(newDomainData);
         
         // --- KV 更新逻辑 ---
         delete newDomainData.originalDomain;
@@ -175,6 +219,8 @@ export async function onRequest(context) {
             } catch (e) {
                 return new Response('无效的JSON格式或不是数组', { status: 400 });
             }
+            // 逐条规范化（分组单选、notifyDays 范围、remark 长度）
+            newDomains = newDomains.map(normalizeDomain);
             await setDomainsToKV(env, newDomains);
             return new Response(JSON.stringify({ success: true, count: newDomains.length }), {
                 headers: { 'Content-Type': 'application/json' }
