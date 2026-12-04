@@ -2,6 +2,12 @@
 
 基于 Cloudflare Worker 和 Worker KV 构建的域名到期监控仪表盘：自动 WHOIS 查询、分组管理、按域名自定义提前通知天数、到期提醒每天只推一次。
 
+## 在线演示
+
+👉 [在线演示（示例数据）](https://muse.ai/s/yu-ming-jian-kong-xin-ban-mian-yu-lan-xbi6xdxsxqxsxaxr1xj/b5VFzQ9_4eW6_vXghl8x6pX0G-JPDPqk5tSYTzVjfMs)
+
+演示为示例数据预览，无需登录、不用部署，点开就能看：可切换四套配色、体验分组与编辑，不含真实域名与登录。
+
 ## 改名
 
 站名可以在代码里改：`src/utils.js` 里 `siteName: env.SITENAME || "域名哨兵"`，引号里的默认值就是站名；左栏品牌「域名哨兵」在 `frontend/index.js` 里。注意：部署时如果在 Cloudflare 变量里设了 `SITENAME`，以变量为准，代码里的默认值不会生效，要改名就改变量（或删掉变量）。
