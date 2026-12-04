@@ -213,7 +213,7 @@ button{font:inherit;cursor:pointer;min-height:40px}
       <button class="g-manage g-manage-left" id="t1-gmanage" type="button">分组管理</button>
     </div>
     <div class="toolbar" data-scope="t1">
-      <input class="search" type="search" placeholder="搜索域名…" aria-label="搜索域名">
+      <input class="search" type="search" placeholder="搜索域名…" aria-label="搜索域名" autocomplete="off">
       <div class="view-toggle" role="group" aria-label="展示方式">
         <button type="button" id="t1-view-grid" class="on" aria-pressed="true">九宫格</button>
         <button type="button" id="t1-view-list" aria-pressed="false">列表</button>
@@ -286,6 +286,9 @@ button{font:inherit;cursor:pointer;min-height:40px}
 (function(){
   var root=document.getElementById('t1root');
   if(!root) return;
+  /* 演示页不保留任何访客输入：清掉任何可能残留的本地存储，所有状态只存在内存里，刷新或重新打开即恢复到初始的 6 个演示域名。 */
+  try{ localStorage.clear(); }catch(e){}
+  try{ sessionStorage.clear(); }catch(e){}
   var grid=document.getElementById('t1-grid');
   var groupBar=document.getElementById('t1-groups');
   var manageBtn=document.getElementById('t1-gmanage');
@@ -611,7 +614,7 @@ button{font:inherit;cursor:pointer;min-height:40px}
     var counts=groupCounts();
     groups.forEach(function(g){
       var row=document.createElement('div'); row.className='gm-row';
-      var inp=document.createElement('input'); inp.type='text'; inp.value=g; inp.setAttribute('aria-label','分组名');
+      var inp=document.createElement('input'); inp.type='text'; inp.value=g; inp.autocomplete='off'; inp.setAttribute('aria-label','分组名');
       inp.addEventListener('change',function(){
         var nv=inp.value.trim();
         if(!nv||nv===g){inp.value=g;return;}
@@ -667,7 +670,7 @@ button{font:inherit;cursor:pointer;min-height:40px}
       var row=document.createElement('div'); row.className='nt-row';
       var nm=document.createElement('span'); nm.className='nt-name'; nm.textContent=c.getAttribute('data-name')||'';
       var inp=document.createElement('input');
-      inp.type='number'; inp.min='0'; inp.max='365';
+      inp.type='number'; inp.min='0'; inp.max='365'; inp.autocomplete='off';
       inp.value=c.getAttribute('data-notify')||'30';
       inp.setAttribute('aria-label',(c.getAttribute('data-name')||'')+' 的通知时间（天）');
       inp.setAttribute('data-for',c.getAttribute('data-name')||'');
@@ -761,6 +764,13 @@ button{font:inherit;cursor:pointer;min-height:40px}
       else if(k==='log') openLog();
     });
   });
+
+  /* 初始状态强制归零：清空搜索框，筛选与分组回到默认，防止浏览器恢复上次的表单值。 */
+  var searchInput=bar.querySelector('.search');
+  if(searchInput) searchInput.value='';
+  curGroup='all'; curStatus='all';
+  /* 若页面从浏览器前进/后退缓存中恢复（内存状态会被原样带回），强制重新加载回初始状态。 */
+  window.addEventListener('pageshow',function(e){ if(e.persisted) window.location.reload(); });
 
   refresh();
 })();
