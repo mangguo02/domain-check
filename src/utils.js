@@ -3,8 +3,8 @@
 // 从环境变量读取配置
 export function getConfig(env) {
     return {
-        siteName: env.SITENAME || "域名到期监控",
-        siteIcon: env.ICON || 'https://pan.811520.xyz/icon/domain-check.png',
+        siteName: env.SITENAME || "域名哨兵",
+        siteIcon: env.ICON || 'https://raw.githubusercontent.com/mangguo02/domain-check/main/public/favicon.svg',
         bgimgURL: env.BGIMG || 'https://pan.811520.xyz/icon/bg_light.webp',
         githubURL: env.GITHUB_URL || 'https://github.com/mangguo02/domain-check',
         blogURL: env.BLOG_URL || '',
