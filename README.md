@@ -32,6 +32,14 @@
 | 暖纸极简 | `#FBF7EF` | `#2B2118` | `#B4532A` | 浅色、暖纸底 + 衬线标题 |
 | 紫夜暗色 | `#16121F` | `#100C18` | `#A78BFA` | 深色、深紫底 + 紫罗兰点缀 |
 
+![1.png](https://tuchuang.151819.xyz/file/1796391685202_1.png)
+
+![2.png](https://tuchuang.151819.xyz/file/1796391753600_2.png)
+
+![3.png](https://tuchuang.151819.xyz/file/1796391778090_3.png)
+
+![4.png](https://tuchuang.151819.xyz/file/1796391792128_4.png)
+
 > 本仓库由 [yutian81/domain-check](https://github.com/yutian81/domain-check) 改造而来（MIT 协议，原版权行保留在 LICENSE 中）。当前界面为**方案 1 松石专业**：深青左栏导航 + 九宫格 / 列表可切换，另有雾蓝暗色、暖纸极简、紫夜暗色三套配色可在设置里切换。
 
 ## 界面
