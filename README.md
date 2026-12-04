@@ -4,7 +4,7 @@
 
 ## 在线演示
 
-👉 [在线演示（示例数据）](https://muse.ai/s/yu-ming-jian-kong-xin-ban-mian-yu-lan-xbi6xdxsxqxsxaxr1xj/b5VFzQ9_4eW6_vXghl8x6pX0G-JPDPqk5tSYTzVjfMs)
+👉 [在线演示（示例数据）](https://mangguo02.github.io/domain-check/demo.html)
 
 演示为示例数据预览，无需登录、不用部署，点开就能看：可切换四套配色、体验分组与编辑，不含真实域名与登录。
 

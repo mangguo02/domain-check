@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>域名哨兵</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#F6F8F6;color:#1C2A24;line-height:1.6}
+a{color:#0F766E}
+button{font:inherit;cursor:pointer;min-height:40px}
+
+/* shared */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.b-ok{background:#DCFCE7;color:#166534}.b-warn{background:#FEF3C7;color:#92400E}.b-bad{background:#FEE2E2;color:#991B1B}
+.btn{border:none;border-radius:9px;padding:9px 16px;font-weight:700;font-size:13.5px}
+.btn-teal{background:#0F766E;color:#fff}.btn-teal:hover{background:#0B5F58}
+.btn-ghost{background:#fff;border:1px solid #D3DAD3;color:#33463D}
+.chip{border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;border:1px solid;min-height:36px}
+.gchip{border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;border:1px solid;min-height:34px}
+.gchip .gcnt{opacity:.75;font-size:11.5px;margin-left:3px}
+.search{flex:1;min-width:160px;padding:9px 12px;border-radius:9px;font-size:14px;border:1px solid}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.empty-note{padding:22px;text-align:center;font-size:14px;display:none}
+.stat-grid{display:grid;gap:12px}
+
+/* ===== 面板：松石专业 · 左栏 ===== */
+.t1{display:flex;height:100vh;height:100dvh;font-size:14px;background:#F6F8F6;color:#1C2A24;position:relative}
+.t1-side{width:228px;flex:none;background:#0E3B34;color:#D9ECE6;display:flex;flex-direction:column;padding:20px 16px;gap:6px;overflow:hidden}
+.t1-brand{display:flex;gap:10px;align-items:center;padding:2px 4px 16px;border-bottom:1px solid rgba(255,255,255,.14);margin-bottom:12px}
+.t1-logo{width:38px;height:38px;border-radius:10px;background:#2DD4BF;color:#062E29;display:grid;place-items:center;font-weight:900;font-size:18px}
+.t1-brand b{color:#fff;font-size:16px;display:block;line-height:1.2}
+.t1-brand span{font-size:11.5px;color:#8FB8AE}
+.t1-nav a{display:flex;justify-content:space-between;align-items:center;color:#C7DDD6;text-decoration:none;padding:10px 11px;border-radius:9px;font-weight:600;cursor:pointer}
+.t1-nav a.on{background:rgba(255,255,255,.12);color:#fff}
+.t1-nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+.t1-nav .cnt{background:rgba(255,255,255,.16);font-size:11px;padding:1px 7px;border-radius:999px}
+.t1-nav .cnt.warn{background:#F59E0B;color:#231400}
+.t1-side-foot{margin-top:auto;border-top:1px solid rgba(255,255,255,.14);padding-top:14px;font-size:12.5px;color:#8FB8AE;line-height:1.6;display:flex;align-items:center;gap:10px}
+.t1-side-foot .gh-label{font-size:13.5px;font-weight:600;color:#D9ECE6;white-space:nowrap}
+.gh-link{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.10);color:#7DD3C8;text-decoration:none}
+.gh-link:hover{background:rgba(255,255,255,.20);color:#fff}
+.gh-link svg{width:22px;height:22px;fill:currentColor;display:block}
+.t1-main{flex:1;min-width:0;padding:22px 24px 26px;display:flex;flex-direction:column;overflow:hidden}
+.t1-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.t1-head h2{margin:0;font-size:22px;letter-spacing:-.01em}
+.t1 .stat-grid{grid-template-columns:repeat(4,1fr);margin:18px 0 16px}
+.t1-stat{background:#fff;border:1px solid #E1E8E1;border-radius:13px;padding:14px 15px;display:flex;align-items:baseline;gap:9px;cursor:pointer;min-width:0}
+.t1-stat span{font-size:12.5px;color:#64746B;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t1-stat strong{display:inline;font-size:24px;line-height:1.15}
+.t1-stat.alert{border-color:#F5C97B;background:#FFFBEB}
+.t1-stat.danger{border-color:#F3B4B4;background:#FFF5F5}
+.t1-stat:hover{border-color:#5FB3A6}
+.t1-stat.on{border-color:#0F766E;box-shadow:inset 0 0 0 1.5px #0F766E}
+.t1-stat:focus-visible{outline:2px solid #0F766E;outline-offset:2px}
+.t1 .chip{border-color:#D3DAD3;background:#fff;color:#44564E}
+.t1 .chip.on{background:#0F766E;border-color:#0F766E;color:#fff}
+.t1 .search{border-color:#D3DAD3;background:#fff;color:#1C2A24}
+
+/* 分组栏 */
+.t1-groups{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px;padding:11px 13px;background:#fff;border:1px solid #E1E8E1;border-radius:12px}
+.t1-groups .gchip{border-color:#D3DAD3;background:#fff;color:#44564E}
+.t1-groups .gchip:hover{border-color:#0F766E;color:#0F766E}
+.t1-groups .gchip.on{background:#0F766E;border-color:#0F766E;color:#fff}
+.t1-groups .gchip.add{border-style:dashed;color:#0F766E;background:transparent}
+.g-manage{background:none;border:none;font-size:13px;font-weight:600;min-height:34px;padding:6px 4px}
+.g-manage-left{margin-left:0;margin-right:2px;padding-left:0;font-size:12.5px;font-weight:700;letter-spacing:.06em;white-space:nowrap;color:#44564E}
+.g-manage-left:hover{color:#0F766E;text-decoration:underline;text-underline-offset:3px}
+
+/* 视图切换 */
+.view-toggle{display:flex;background:#fff;border:1px solid #D3DAD3;border-radius:999px;padding:3px;gap:2px;margin-left:auto}
+.view-toggle button{border:none;background:transparent;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;color:#64746B;min-height:32px}
+.view-toggle button.on{background:#0F766E;color:#fff}
+
+/* 卡片 */
+.t1-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;overflow-y:auto;flex:1 1 auto;min-height:0;align-content:start;padding-right:4px}
+.t1-card{background:#fff;border:1px solid #E1E8E1;border-radius:13px;padding:16px;display:flex;flex-direction:column}
+.t1-card:hover{border-color:#5FB3A6;box-shadow:0 6px 18px rgba(15,118,110,.10)}
+.t1-card h3{margin:0;font-size:16.5px;color:#1C2A24;word-break:break-all}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gtag{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:600;width:fit-content}
+.gtag::before{content:"";width:6px;height:6px;border-radius:2px;background:currentColor}
+.t1-card .t1-gtag{background:#E0F2EC;color:#0F766E}
+.t1-btn-edit{flex:none;min-height:32px;padding:5px 13px;font-size:12.5px;background:#F0F7F3;border:1px solid #CBE0D6;color:#0B5F58;border-radius:9px;font-weight:700}
+.t1-btn-edit:hover{border-color:#0F766E;background:#E0F2EC}
+.domain-line{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px}
+.site-line{margin-top:10px;font-size:12.5px;color:#64746B}
+.site-line a{font-weight:700;text-decoration:none;word-break:break-all;color:#0F766E}
+.site-line a:hover{text-decoration:underline}
+.note-line{margin:7px 0 0;font-size:12.5px;line-height:1.55;color:#44564E}
+.t1-meta{display:flex;justify-content:space-between;gap:8px;margin-top:13px;padding-top:12px;border-top:1px dashed #DCE5DC;font-size:12.5px;color:#64746B}
+.t1-meta b{color:#1C2A24;display:block;font-size:13.5px;font-variant-numeric:tabular-nums}
+.usage{margin-top:12px}
+.u-top{display:flex;align-items:center;gap:9px}
+.u-bar{flex:1;height:9px;border-radius:99px;overflow:hidden;background:#E4EBE4}
+.u-fill{display:block;height:100%;border-radius:99px}
+.u-fill.f-ok{background:#0F766E}.u-fill.f-warn{background:#F59E0B}.u-fill.f-bad{background:#DC2626}
+.u-pct{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:#1C2A24}
+.u-txt{margin-top:6px;font-size:12.5px;color:#64746B}
+.renew-line{margin-top:10px;font-size:12.5px;line-height:1.65;color:#64746B;order:9}
+.renew-line b{color:#0F766E}
+.t1 .empty-note{color:#64746B;grid-column:1/-1;background:#fff;border:1px solid #E1E8E1;border-radius:13px}
+/* list view */
+.t1-grid.list{grid-template-columns:1fr;gap:10px}
+.t1-grid.list .t1-card{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:14px;row-gap:6px;padding:13px 16px}
+.t1-grid.list .domain-line{margin-top:0}
+.t1-grid.list .card-top{flex:1 1 100%}
+.t1-grid.list .t1-meta{margin-top:0;padding-top:0;border-top:none;gap:22px}
+.t1-grid.list .t1-meta b{display:inline;margin-left:6px}
+.t1-grid.list .usage{flex:1 1 100%;margin-top:2px}
+
+/* modals */
+.t1-modal-wrap{display:none;position:absolute;inset:0;background:rgba(18,32,25,.55);z-index:30;padding:18px;overflow:auto}
+.t1-modal-wrap.open{display:flex;align-items:flex-start;justify-content:center}
+.t1-modal{background:#fff;border:1px solid #D3DAD3;border-radius:16px;width:100%;max-width:520px;padding:22px;color:#1C2A24;box-shadow:0 24px 60px rgba(15,40,30,.28);margin:auto}
+.t1-modal h3{margin:0 0 14px;font-size:18px}
+.f-row{margin-bottom:13px}
+.f-row label{display:block;font-size:13px;font-weight:700;color:#44564E;margin-bottom:6px}
+.f-row input,.f-row select,.f-row textarea{width:100%;padding:10px 12px;border-radius:9px;border:1px solid #D3DAD3;background:#fff;color:#1C2A24;font-size:14px;font:inherit}
+.f-row textarea{resize:vertical;min-height:58px}
+.f-row input:focus,.f-row select:focus,.f-row textarea:focus{outline:2px solid #0F766E;border-color:#0F766E}
+.f-2col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.period-wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.period-wrap input{min-width:0}
+.f-hint{margin:6px 0 0;font-size:12px;line-height:1.5;color:#64746B}
+.m-actions{display:flex;gap:8px;margin-top:18px}
+.m-actions .btn-teal{flex:1}
+.m-actions .btn{flex:1}
+.m-err{display:none;font-size:13px;color:#B91C1C;margin-top:10px}
+.gm-row{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #E6EBE6}
+.gm-row:first-of-type{border-top:none}
+.gm-row input{flex:1;padding:8px 10px;border-radius:8px;border:1px solid #D3DAD3;background:#fff;color:#1C2A24;font-size:14px;min-width:0}
+.gm-row .gm-cnt{font-size:12px;color:#64746B;white-space:nowrap}
+.gm-del{background:none;border:1px solid #F3B4B4;color:#B91C1C;border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:700;min-height:36px}
+.gm-del:hover{background:#FFF5F5}
+/* 通知设置 / 检测日志行 */
+.nt-row{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #E6EBE6}
+.nt-row:first-of-type{border-top:none}
+.nt-row .nt-name{flex:1;font-weight:600;word-break:break-all;min-width:0}
+.nt-row input{width:92px;padding:8px 10px;border-radius:8px;border:1px solid #D3DAD3;background:#fff;color:#1C2A24;font-size:14px}
+.nt-row input:focus{outline:2px solid #0F766E;border-color:#0F766E}
+.nt-row .nt-unit{font-size:12.5px;color:#64746B;white-space:nowrap}
+.log-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #E6EBE6;font-size:13.5px}
+.log-row:first-of-type{border-top:none}
+.log-row .lg-name{flex:1;font-weight:600;word-break:break-all;min-width:0}
+.log-row .lg-days{color:#64746B;white-space:nowrap;font-variant-numeric:tabular-nums}
+.log-head{font-size:12.5px;color:#64746B;padding-bottom:2px}
+
+/* edit popover */
+.edit-pop{display:none;position:fixed;z-index:200;width:min(368px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;border-radius:14px;padding:16px 17px;box-shadow:0 24px 60px rgba(10,20,15,.35);background:#fff;border:1px solid #BFD8CC;color:#1C2A24}
+.edit-pop.open{display:block}
+.pop-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pop-head h3{margin:0;font-size:16.5px}
+.pop-close{border:none;background:transparent;font-size:20px;line-height:1;min-height:32px;width:32px;border-radius:8px;color:inherit}
+.pop-close:hover{background:rgba(127,127,127,.16)}
+.edit-pop .f-row{margin-bottom:11px}
+.edit-pop .m-actions{margin-top:14px}
+.pop-del{width:100%;margin-top:10px;background:transparent;border:1px solid #F3B4B4;color:#B91C1C;border-radius:9px;padding:9px 10px;font-weight:700;font-size:13px;min-height:38px}
+.pop-del:hover{background:#FFF5F5}
+.pop-del.armed{background:#B91C1C;border-color:#B91C1C;color:#fff}
+
+@media(max-width:860px){
+  .t1{flex-direction:column;height:auto;min-height:100dvh}
+  .t1-side{width:auto}
+  .t1-nav{display:flex;flex-wrap:wrap}.t1-nav a{padding:8px 10px}
+  .t1-side-foot{display:none}
+  .t1-main{overflow:visible}
+  .t1-grid{grid-template-columns:1fr 1fr;overflow:visible;flex:none;padding-right:0}
+}
+@media(max-width:640px){
+  .t1 .stat-grid{gap:8px}
+  .t1-stat{padding:11px 10px;gap:6px;border-radius:11px}
+  .t1-stat span{font-size:11.5px}
+  .t1-stat strong{font-size:20px}
+}
+@media(max-width:540px){
+  .t1-grid{grid-template-columns:1fr}
+  .t1-main{padding:18px 16px 22px}
+  .view-toggle{margin-left:0}
+  .period-wrap{grid-template-columns:1fr}
+  .f-2col{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="t1" id="t1root">
+  <aside class="t1-side">
+    <div class="t1-brand"><div class="t1-logo">域</div><div><b>域名哨兵</b><span>DOMAIN WATCH</span></div></div>
+    <nav class="t1-nav">
+      <a class="on" data-nav="all">监控总览 <span class="cnt">6</span></a>
+      <a data-nav="warn">即将到期 <span class="cnt warn">1</span></a>
+      <a data-nav="notify">通知设置</a>
+      <a data-nav="log">检测日志</a>
+    </nav>
+    <div class="t1-side-foot"><span class="gh-label">项目地址</span><a class="gh-link" href="https://github.com/mangguo02/domain-check" target="_blank" rel="noopener" aria-label="项目地址（GitHub）" title="项目地址 · GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 1.695.765 1.14 1.095 2.295 0 1.605-.015 1.155-.015 2.355 0 .315.21.69.825.57A12.02 12.02 0 0 0 24 12c0-6.627-5.373-12-12-12z"/></svg></a></div>
+  </aside>
+  <div class="t1-main">
+    <div class="t1-head">
+      <div><h2 id="t1-title">监控总览</h2></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" id="t1-check">立即检测</button><button class="btn btn-teal" id="t1-add">+ 添加域名</button></div>
+    </div>
+    <div class="stat-grid">
+      <div class="t1-stat on" data-sfilter="all" role="button" tabindex="0"><span>总览</span><strong data-t1stat="total">6</strong></div>
+      <div class="t1-stat" data-sfilter="ok" role="button" tabindex="0"><span>正常</span><strong data-t1stat="ok">4</strong></div>
+      <div class="t1-stat alert" data-sfilter="warn" role="button" tabindex="0"><span>将到期</span><strong data-t1stat="warn">1</strong></div>
+      <div class="t1-stat danger" data-sfilter="bad" role="button" tabindex="0"><span>已到期</span><strong data-t1stat="bad">1</strong></div>
+    </div>
+    <div class="t1-groups" id="t1-groups" aria-label="域名分组">
+      <button class="g-manage g-manage-left" id="t1-gmanage" type="button">分组管理</button>
+    </div>
+    <div class="toolbar" data-scope="t1">
+      <input class="search" type="search" placeholder="搜索域名…" aria-label="搜索域名">
+      <div class="view-toggle" role="group" aria-label="展示方式">
+        <button type="button" id="t1-view-grid" class="on" aria-pressed="true">九宫格</button>
+        <button type="button" id="t1-view-list" aria-pressed="false">列表</button>
+      </div>
+    </div>
+    <div class="t1-grid" data-list="t1" id="t1-grid">
+      <article class="t1-card item" data-status="ok" data-name="cloudhome-demo.com" data-period="3" data-period-unit="year" data-notify="30" data-exp="2027-08-14" data-group="核心站点" data-regdate="2024-08-15" data-site="https://www.cloudflare.com" data-note="云盘主站域名，文件同步服务在用"><div class="card-top"><span class="gtag t1-gtag">核心站点</span><button class="t1-btn-edit" type="button">编辑</button></div><div class="domain-line"><h3>cloudhome-demo.com</h3><span class="badge b-ok">正常</span></div><div class="site-line">注册官网 <a class="m-site" href="https://www.cloudflare.com" target="_blank" rel="noopener">www.cloudflare.com</a></div><p class="note-line">备注：<span class="m-note">云盘主站域名，文件同步服务在用</span></p><div class="t1-meta"><span>注册时间<b class="m-regdate">2024-08-15</b></span><span>到期时间<b class="m-exp">2027-08-14</b></span></div><div class="renew-line">续期周期<b class="m-period">—</b>· 通知时间<span class="m-notify">30</span> 天</div><div class="usage"><div class="u-top"><div class="u-bar"><i class="u-fill f-ok" style="width:76.7%"></i></div><span class="u-pct">76.7%</span></div><div class="u-txt">已使用 839 天 | 剩余 255 天</div></div></article>
+      <article class="t1-card item" data-status="warn" data-name="techblog-demo.net" data-period="2" data-period-unit="year" data-notify="30" data-exp="2026-12-19" data-group="个人项目" data-regdate="2024-12-20" data-site="https://www.namecheap.com" data-note="技术博客域名，续费提醒已开启"><div class="card-top"><span class="gtag t1-gtag">个人项目</span><button class="t1-btn-edit" type="button">编辑</button></div><div class="domain-line"><h3>techblog-demo.net</h3><span class="badge b-warn">即将到期</span></div><div class="site-line">注册官网 <a class="m-site" href="https://www.namecheap.com" target="_blank" rel="noopener">www.namecheap.com</a></div><p class="note-line">备注：<span class="m-note">技术博客域名，续费提醒已开启</span></p><div class="t1-meta"><span>注册时间<b class="m-regdate">2024-12-20</b></span><span>到期时间<b class="m-exp">2026-12-19</b></span></div><div class="renew-line">续期周期<b class="m-period">—</b>· 通知时间<span class="m-notify">30</span> 天</div><div class="usage"><div class="u-top"><div class="u-bar"><i class="u-fill f-warn" style="width:97.7%"></i></div><span class="u-pct">97.7%</span></div><div class="u-txt">已使用 712 天 | 剩余 17 天</div></div></article>
+      <article class="t1-card item" data-status="ok" data-name="travelnote-demo.org" data-period="3" data-period-unit="year" data-notify="30" data-exp="2027-03-02" data-group="个人项目" data-regdate="2024-03-03" data-site="https://www.aliyun.com" data-note="旅行手记博客域名"><div class="card-top"><span class="gtag t1-gtag">个人项目</span><button class="t1-btn-edit" type="button">编辑</button></div><div class="domain-line"><h3>travelnote-demo.org</h3><span class="badge b-ok">正常</span></div><div class="site-line">注册官网 <a class="m-site" href="https://www.aliyun.com" target="_blank" rel="noopener">www.aliyun.com</a></div><p class="note-line">备注：<span class="m-note">旅行手记博客域名</span></p><div class="t1-meta"><span>注册时间<b class="m-regdate">2024-03-03</b></span><span>到期时间<b class="m-exp">2027-03-02</b></span></div><div class="renew-line">续期周期<b class="m-period">—</b>· 通知时间<span class="m-notify">30</span> 天</div><div class="usage"><div class="u-top"><div class="u-bar"><i class="u-fill f-ok" style="width:91.8%"></i></div><span class="u-pct">91.8%</span></div><div class="u-txt">已使用 1004 天 | 剩余 90 天</div></div></article>
+      <article class="t1-card item" data-status="bad" data-name="shopstar-demo.cn" data-period="1" data-period-unit="year" data-notify="7" data-exp="2026-11-28" data-group="待处理" data-regdate="2025-11-29" data-site="https://cloud.tencent.com" data-note="电商店铺域名，站点已无法访问"><div class="card-top"><span class="gtag t1-gtag">待处理</span><button class="t1-btn-edit" type="button">编辑</button></div><div class="domain-line"><h3>shopstar-demo.cn</h3><span class="badge b-bad">已过期 4 天</span></div><div class="site-line">注册官网 <a class="m-site" href="https://cloud.tencent.com" target="_blank" rel="noopener">cloud.tencent.com</a></div><p class="note-line">备注：<span class="m-note">电商店铺域名，站点已无法访问</span></p><div class="t1-meta"><span>注册时间<b class="m-regdate">2025-11-29</b></span><span>到期时间<b class="m-exp">2026-11-28</b></span></div><div class="renew-line">续期周期<b class="m-period">—</b>· 通知时间<span class="m-notify">7</span> 天</div><div class="usage"><div class="u-top"><div class="u-bar"><i class="u-fill f-bad" style="width:100%"></i></div><span class="u-pct">100%</span></div><div class="u-txt">已使用 364 天 | 已过期 4 天</div></div></article>
+      <article class="t1-card item" data-status="ok" data-name="apihub-demo.io" data-period="2" data-period-unit="year" data-notify="30" data-exp="2027-01-15" data-group="业务服务" data-regdate="2025-01-16" data-site="https://porkbun.com" data-note="接口服务域名"><div class="card-top"><span class="gtag t1-gtag">业务服务</span><button class="t1-btn-edit" type="button">编辑</button></div><div class="domain-line"><h3>apihub-demo.io</h3><span class="badge b-ok">正常</span></div><div class="site-line">注册官网 <a class="m-site" href="https://porkbun.com" target="_blank" rel="noopener">porkbun.com</a></div><p class="note-line">备注：<span class="m-note">接口服务域名</span></p><div class="t1-meta"><span>注册时间<b class="m-regdate">2025-01-16</b></span><span>到期时间<b class="m-exp">2027-01-15</b></span></div><div class="renew-line">续期周期<b class="m-period">—</b>· 通知时间<span class="m-notify">30</span> 天</div><div class="usage"><div class="u-top"><div class="u-bar"><i class="u-fill f-ok" style="width:94%"></i></div><span class="u-pct">94%</span></div><div class="u-txt">已使用 685 天 | 剩余 44 天</div></div></article>
+      <article class="t1-card item" data-status="ok" data-name="photowall-demo.dev" data-period="3" data-period-unit="year" data-notify="30" data-exp="2027-11-20" data-group="核心站点" data-regdate="2024-11-21" data-site="https://www.cloudflare.com" data-note="照片墙站点域名"><div class="card-top"><span class="gtag t1-gtag">核心站点</span><button class="t1-btn-edit" type="button">编辑</button></div><div class="domain-line"><h3>photowall-demo.dev</h3><span class="badge b-ok">正常</span></div><div class="site-line">注册官网 <a class="m-site" href="https://www.cloudflare.com" target="_blank" rel="noopener">www.cloudflare.com</a></div><p class="note-line">备注：<span class="m-note">照片墙站点域名</span></p><div class="t1-meta"><span>注册时间<b class="m-regdate">2024-11-21</b></span><span>到期时间<b class="m-exp">2027-11-20</b></span></div><div class="renew-line">续期周期<b class="m-period">—</b>· 通知时间<span class="m-notify">30</span> 天</div><div class="usage"><div class="u-top"><div class="u-bar"><i class="u-fill f-ok" style="width:67.7%"></i></div><span class="u-pct">67.7%</span></div><div class="u-txt">已使用 741 天 | 剩余 353 天</div></div></article>
+      <div class="empty-note">没有符合条件的域名，换个分组、筛选或搜索词试试。</div>
+    </div>
+  </div>
+
+  <!-- edit popover -->
+  <div class="edit-pop" id="t1-edit-pop" role="dialog" aria-labelledby="t1-edit-title">
+    <div class="pop-head"><h3 id="t1-edit-title">编辑域名</h3><button type="button" class="pop-close" id="t1-edit-close" aria-label="关闭编辑">×</button></div>
+    <div class="f-row"><label for="g1-name">域名名称</label><input id="g1-name" type="text" placeholder="例如 cloudhome-demo.com" autocomplete="off"></div>
+    <div class="f-2col">
+      <div class="f-row"><label for="g1-regdate">注册时间</label><input id="g1-regdate" type="date"></div>
+      <div class="f-row"><label for="g1-exp">到期时间</label><input id="g1-exp" type="date"></div>
+    </div>
+    <div class="f-row"><label for="g1-period">续期周期</label><div class="period-wrap"><input id="g1-period" type="number" min="0" placeholder="例如：1"><select id="g1-period-unit" aria-label="续期周期单位"><option value="year">年</option><option value="month">月</option></select></div><p class="f-hint" id="g1-period-hint"></p></div>
+    <div class="f-row"><label for="g1-notify">到期前提前通知（天）</label><input id="g1-notify" type="number" min="0" max="365" placeholder="例如 30"></div>
+    <div class="f-row"><label for="g1-site">注册官网地址</label><input id="g1-site" type="url" placeholder="例如 https://www.cloudflare.com" autocomplete="off"></div>
+    <div class="f-2col">
+      <div class="f-row"><label for="g1-group">分组选择</label><select id="g1-group"></select></div>
+      <div class="f-row"><label for="g1-newgroup-edit">或新建分组</label><input id="g1-newgroup-edit" type="text" placeholder="填了就用新分组" autocomplete="off"></div>
+    </div>
+    <div class="f-row"><label for="g1-note">备注说明</label><textarea id="g1-note" rows="2" placeholder="例如：主站域名，到期前一个月续费"></textarea></div>
+    <div class="m-err" id="t1-edit-err"></div>
+    <div class="m-actions"><button class="btn btn-ghost" type="button" id="t1-edit-cancel">取消</button><button class="btn btn-teal" type="button" id="t1-edit-save">保存</button></div>
+    <button class="pop-del" type="button" id="t1-edit-del" style="display:none">删除此域名</button>
+  </div>
+
+  <!-- group manage modal -->
+  <div class="t1-modal-wrap" id="t1-gm-wrap" role="dialog" aria-modal="true" aria-labelledby="t1-gm-title">
+    <div class="t1-modal">
+      <h3 id="t1-gm-title">分组管理</h3>
+      <div id="t1-gm-list"></div>
+      <div class="f-row" style="margin-top:16px"><label for="g1-newgroup">新建分组</label><div style="display:flex;gap:8px"><input id="g1-newgroup" type="text" placeholder="输入新分组名" autocomplete="off" style="flex:1"><button class="btn btn-teal" type="button" id="t1-gm-add" style="padding:10px 16px">新建</button></div></div>
+      <div class="m-err" id="t1-gm-err"></div>
+      <div class="m-actions"><button class="btn btn-teal" type="button" id="t1-gm-close">完成</button></div>
+    </div>
+  </div>
+
+  <!-- notify settings modal -->
+  <div class="t1-modal-wrap" id="t1-notify-wrap" role="dialog" aria-modal="true" aria-labelledby="t1-notify-title">
+    <div class="t1-modal">
+      <h3 id="t1-notify-title">通知设置</h3>
+      <div id="t1-notify-list"></div>
+      <div class="m-err" id="t1-notify-err"></div>
+      <div class="m-actions"><button class="btn btn-ghost" type="button" id="t1-notify-cancel">取消</button><button class="btn btn-teal" type="button" id="t1-notify-save">保存</button></div>
+    </div>
+  </div>
+
+  <!-- check log modal -->
+  <div class="t1-modal-wrap" id="t1-log-wrap" role="dialog" aria-modal="true" aria-labelledby="t1-log-title">
+    <div class="t1-modal">
+      <h3 id="t1-log-title">检测日志</h3>
+      <div id="t1-log-list"></div>
+      <div class="m-actions"><button class="btn btn-teal" type="button" id="t1-log-close">关闭</button></div>
+    </div>
+  </div>
+
+</div>
+<script>
+(function(){
+  var root=document.getElementById('t1root');
+  if(!root) return;
+  var grid=document.getElementById('t1-grid');
+  var groupBar=document.getElementById('t1-groups');
+  var manageBtn=document.getElementById('t1-gmanage');
+  var bar=root.querySelector('.toolbar[data-scope="t1"]');
+  var empty=grid.querySelector('.empty-note');
+  var titleEl=document.getElementById('t1-title');
+  var TODAY=new Date(2026,11,2);
+  var groups=['核心站点','个人项目','业务服务','待处理'];
+  var curGroup='all', curStatus='all';
+  var editing=null;
+
+  function cards(){return Array.prototype.slice.call(grid.querySelectorAll('.t1-card'));}
+  function daysUntil(dateStr){
+    if(!dateStr) return null;
+    var d=new Date(dateStr+'T00:00:00');
+    if(isNaN(d)) return null;
+    return Math.round((d-TODAY)/86400000);
+  }
+  function derive(card){
+    var days=daysUntil(card.getAttribute('data-exp'));
+    if(days!==null&&days<0) return {status:'bad',label:'已过期 '+Math.abs(days)+' 天',cls:'b-bad',days:days};
+    if(days!==null&&days<=30) return {status:'warn',label:'即将到期',cls:'b-warn',days:days};
+    return {status:'ok',label:'正常',cls:'b-ok',days:days};
+  }
+  function renderCard(card){
+    var name=card.getAttribute('data-name')||'';
+    var exp=card.getAttribute('data-exp')||'';
+    var grp=card.getAttribute('data-group')||'未分组';
+    var info=derive(card);
+    card.setAttribute('data-status',info.status);
+    var siteEl=card.querySelector('.m-site');
+    var site=card.getAttribute('data-site')||'';
+    if(siteEl){ if(site){siteEl.textContent=site.replace(/^https?:\/\//,''); siteEl.setAttribute('href',site);} else {siteEl.textContent='未填写'; siteEl.removeAttribute('href');} }
+    var noteEl=card.querySelector('.m-note');
+    if(noteEl) noteEl.textContent=card.getAttribute('data-note')||'暂无备注';
+    var badge=card.querySelector('.badge');
+    badge.className='badge '+info.cls; badge.textContent=info.label;
+    card.querySelector('h3').textContent=name;
+    card.querySelector('.t1-gtag').textContent=grp;
+    card.querySelector('.m-exp').textContent=exp?exp:'未填到期日';
+    var rdEl1=card.querySelector('.m-regdate');
+    if(rdEl1) rdEl1.textContent=card.getAttribute('data-regdate')||'未填写';
+    var perEl1=card.querySelector('.m-period');
+    if(perEl1){var pv1=card.getAttribute('data-period');perEl1.textContent=pv1?(pv1+' '+(card.getAttribute('data-period-unit')==='month'?'月':'年')):'未设置';}
+    var notEl1=card.querySelector('.m-notify');
+    if(notEl1) notEl1.textContent=card.getAttribute('data-notify')||'30';
+    var uWrap=card.querySelector('.usage');
+    if(uWrap){
+      var regStr=card.getAttribute('data-regdate');
+      if(regStr&&exp&&info.days!==null){
+        var total=Math.round((new Date(exp+'T00:00:00')-new Date(regStr+'T00:00:00'))/86400000);
+        if(total>0){
+          var used=total-info.days; if(used<0)used=0; if(used>total)used=total;
+          var pct=Math.round(used/total*1000)/10;
+          uWrap.style.display='';
+          var fill=uWrap.querySelector('.u-fill');
+          fill.style.width=pct+'%'; fill.className='u-fill f-'+info.status;
+          uWrap.querySelector('.u-pct').textContent=pct+'%';
+          uWrap.querySelector('.u-txt').textContent='已使用 '+used+' 天 | '+(info.days<0?'已过期 '+Math.abs(info.days)+' 天':'剩余 '+info.days+' 天');
+        } else uWrap.style.display='none';
+      } else uWrap.style.display='none';
+    }
+  }
+  function fmtDate(d){
+    var m=('0'+(d.getMonth()+1)).slice(-2), day=('0'+d.getDate()).slice(-2);
+    return d.getFullYear()+'-'+m+'-'+day;
+  }
+  function addPeriodToDate(dateStr,val,unit){
+    var d=new Date(dateStr+'T00:00:00');
+    if(isNaN(d)) return '';
+    if(unit==='month') d.setMonth(d.getMonth()+val); else d.setFullYear(d.getFullYear()+val);
+    return fmtDate(d);
+  }
+  function calcPeriod(regStr,expStr){
+    if(!regStr||!expStr) return null;
+    var r=new Date(regStr+'T00:00:00'), e=new Date(expStr+'T00:00:00');
+    if(isNaN(r)||isNaN(e)||e<=r) return null;
+    var months=(e.getFullYear()-r.getFullYear())*12+(e.getMonth()-r.getMonth());
+    var cands=[months,months-1,months+1];
+    for(var i=0;i<cands.length;i++){
+      var mm=cands[i];
+      if(mm<=0) continue;
+      var diffDays=Math.abs(Math.round((new Date(addPeriodToDate(regStr,mm,'month')+'T00:00:00')-e)/86400000));
+      if(diffDays<=3){
+        if(mm%12===0) return {val:mm/12,unit:'year'};
+        return {val:mm,unit:'month'};
+      }
+    }
+    return null;
+  }
+  function groupCounts(){
+    var map={'未分组':0};
+    groups.forEach(function(g){map[g]=0});
+    cards().forEach(function(c){
+      var g=c.getAttribute('data-group')||'未分组';
+      if(!(g in map)) map[g]=0;
+      map[g]++;
+    });
+    return map;
+  }
+  function renderGroups(){
+    groupBar.querySelectorAll('.gchip').forEach(function(n){n.remove()});
+    var counts=groupCounts();
+    var all=document.createElement('button');
+    all.type='button'; all.className='gchip'+(curGroup==='all'?' on':'');
+    all.innerHTML='全部组<span class="gcnt">'+cards().length+'</span>';
+    all.addEventListener('click',function(){curGroup='all';renderGroups();apply();});
+    groupBar.appendChild(all);
+    groups.concat(['未分组']).forEach(function(g){
+      var b=document.createElement('button');
+      b.type='button'; b.className='gchip'+(curGroup===g?' on':'');
+      b.textContent=g;
+      var cnt=document.createElement('span'); cnt.className='gcnt'; cnt.textContent=counts[g]||0;
+      b.appendChild(cnt);
+      b.addEventListener('click',function(){curGroup=g;renderGroups();apply();});
+      groupBar.appendChild(b);
+    });
+    var add=document.createElement('button');
+    add.type='button'; add.className='gchip add'; add.textContent='+ 新建分组';
+    add.addEventListener('click',function(){openGroupManage(true);});
+    groupBar.appendChild(add);
+  }
+  function updateStats(){
+    var cs=cards(), total=cs.length, ok=0, warn=0, bad=0;
+    cs.forEach(function(c){
+      var s=c.getAttribute('data-status');
+      if(s==='ok'){ok++;}
+      else if(s==='warn'){warn++;}
+      else if(s==='bad'){bad++;}
+    });
+    root.querySelector('[data-t1stat="total"]').textContent=total;
+    root.querySelector('[data-t1stat="ok"]').textContent=ok;
+    root.querySelector('[data-t1stat="warn"]').textContent=warn;
+    root.querySelector('[data-t1stat="bad"]').textContent=bad;
+    var navTotal=root.querySelector('.t1-nav a .cnt');
+    if(navTotal) navTotal.textContent=total;
+    var navWarn=root.querySelector('.t1-nav .cnt.warn');
+    if(navWarn) navWarn.textContent=warn;
+  }
+  function apply(){
+    var q=(bar.querySelector('.search').value||'').trim().toLowerCase();
+    var shown=0;
+    cards().forEach(function(it){
+      var okS=(curStatus==='all'||it.getAttribute('data-status')===curStatus);
+      var okG=(curGroup==='all'||(it.getAttribute('data-group')||'未分组')===curGroup);
+      var okQ=(!q||(it.getAttribute('data-name')||'').toLowerCase().indexOf(q)>-1);
+      var show=okS&&okG&&okQ;
+      it.style.display=show?'':'none';
+      if(show) shown++;
+    });
+    empty.style.display=shown?'none':'block';
+  }
+  function refresh(){cards().forEach(renderCard);renderGroups();updateStats();apply();}
+  function syncStatOn1(){
+    root.querySelectorAll('.t1-stat[data-sfilter]').forEach(function(s){
+      s.classList.toggle('on',s.getAttribute('data-sfilter')===curStatus);
+    });
+  }
+  function setStatus1(f){
+    curStatus=f;
+    root.querySelectorAll('.t1-nav a[data-nav]').forEach(function(a){
+      var k=a.getAttribute('data-nav');
+      if(k==='all'||k==='warn') a.classList.toggle('on',k===f);
+      else a.classList.remove('on');
+    });
+    if(titleEl) titleEl.textContent=(f==='warn')?'即将到期':'监控总览';
+    syncStatOn1(); apply();
+  }
+  bar.querySelector('.search').addEventListener('input',apply);
+  root.querySelectorAll('.t1-stat[data-sfilter]').forEach(function(st){
+    function go(){ setStatus1(st.getAttribute('data-sfilter')); }
+    st.addEventListener('click',go);
+    st.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } });
+  });
+
+  /* view toggle */
+  var vGrid=document.getElementById('t1-view-grid'), vList=document.getElementById('t1-view-list');
+  function setView(v){
+    grid.classList.toggle('list',v==='list');
+    vGrid.classList.toggle('on',v==='grid');
+    vList.classList.toggle('on',v==='list');
+    vGrid.setAttribute('aria-pressed',v==='grid'?'true':'false');
+    vList.setAttribute('aria-pressed',v==='list'?'true':'false');
+  }
+  vGrid.addEventListener('click',function(){setView('grid');});
+  vList.addEventListener('click',function(){setView('list');});
+
+  /* edit / add */
+  var wrap=document.getElementById('t1-edit-pop');
+  var fName=document.getElementById('g1-name'),
+      fGroup=document.getElementById('g1-group'), fExp=document.getElementById('g1-exp'),
+      err=document.getElementById('t1-edit-err'),
+      title=document.getElementById('t1-edit-title'),
+      fRegDate=document.getElementById('g1-regdate'), fSite=document.getElementById('g1-site'),
+      fNote=document.getElementById('g1-note'), fNewGroup=document.getElementById('g1-newgroup-edit'),
+      fPeriod=document.getElementById('g1-period'), fPeriodUnit=document.getElementById('g1-period-unit'),
+      fNotify=document.getElementById('g1-notify'), fHint=document.getElementById('g1-period-hint');
+  var syncing1=false;
+  function updateHint1(){
+    if(!fHint) return;
+    if(fRegDate.value&&fExp.value){
+      var pv=parseInt(fPeriod.value,10);
+      fHint.textContent='注册 '+fRegDate.value+(pv>0?(' + 续期周期 '+pv+' '+(fPeriodUnit.value==='month'?'月':'年')):'')+' → 到期 '+fExp.value;
+    } else { fHint.textContent=''; }
+  }
+  function syncExpFromPeriod1(){
+    if(syncing1) return;
+    var v=parseInt(fPeriod.value,10);
+    if(!fRegDate.value||!v||v<=0){updateHint1();return;}
+    syncing1=true;
+    fExp.value=addPeriodToDate(fRegDate.value,v,fPeriodUnit.value);
+    syncing1=false;
+    updateHint1();
+  }
+  function syncPeriodFromExp1(){
+    if(syncing1) return;
+    if(!fRegDate.value||!fExp.value){updateHint1();return;}
+    var pp=calcPeriod(fRegDate.value,fExp.value);
+    if(pp){syncing1=true;fPeriod.value=pp.val;fPeriodUnit.value=pp.unit;syncing1=false;}
+    updateHint1();
+  }
+  fRegDate.addEventListener('change',function(){if(parseInt(fPeriod.value,10)>0) syncExpFromPeriod1(); else syncPeriodFromExp1();});
+  fPeriod.addEventListener('input',syncExpFromPeriod1);
+  fPeriodUnit.addEventListener('change',syncExpFromPeriod1);
+  fExp.addEventListener('change',syncPeriodFromExp1);
+  fNotify.addEventListener('input',updateHint1);
+  function fillGroupOptions(sel){
+    fGroup.innerHTML='';
+    groups.concat(['未分组']).forEach(function(g){
+      var o=document.createElement('option'); o.value=g; o.textContent=g; fGroup.appendChild(o);
+    });
+    fGroup.value=sel||'未分组';
+  }
+  function placePop(anchor){
+    wrap.classList.add('open');
+    var pw=wrap.offsetWidth, ph=wrap.offsetHeight;
+    var r=anchor?anchor.getBoundingClientRect():{bottom:90,right:window.innerWidth-24,top:50};
+    var left=Math.max(12,Math.min(r.right-pw,window.innerWidth-pw-12));
+    var top=r.bottom+8;
+    if(top+ph>window.innerHeight-12) top=Math.max(12,r.top-ph-8);
+    wrap.style.left=left+'px'; wrap.style.top=top+'px';
+  }
+  var fDel=document.getElementById('t1-edit-del'), delArmed=false, delTimer=null;
+  function resetDel(){delArmed=false; if(delTimer)clearTimeout(delTimer); fDel.classList.remove('armed'); fDel.textContent='删除此域名'; fDel.style.display=editing?'':'none';}
+  function openEdit(card,anchor){
+    editing=card||null;
+    err.style.display='none';
+    title.textContent=card?('编辑域名 · '+card.getAttribute('data-name')):'添加域名';
+    fName.value=card?card.getAttribute('data-name'):'';
+    fExp.value=card?card.getAttribute('data-exp'):'';
+    fRegDate.value=card?(card.getAttribute('data-regdate')||''):'';
+    fSite.value=card?(card.getAttribute('data-site')||''):'';
+    fNote.value=card?(card.getAttribute('data-note')||''):'';
+    fNewGroup.value='';
+    if(card){
+      var cp=card.getAttribute('data-period'), cu=card.getAttribute('data-period-unit');
+      if(!cp){var calc=calcPeriod(fRegDate.value,fExp.value); if(calc){cp=calc.val;cu=calc.unit;}}
+      fPeriod.value=cp||''; fPeriodUnit.value=cu||'year';
+      fNotify.value=card.getAttribute('data-notify')||'30';
+    } else { fPeriod.value=''; fPeriodUnit.value='year'; fNotify.value='30'; }
+    resetDel();
+    updateHint1();
+    fillGroupOptions(card?card.getAttribute('data-group'):(curGroup!=='all'?curGroup:'未分组'));
+    placePop(anchor);
+    fName.focus();
+  }
+  function closeEdit(){wrap.classList.remove('open');}
+  document.getElementById('t1-edit-cancel').addEventListener('click',closeEdit);
+  fDel.addEventListener('click',function(){
+    if(!editing) return;
+    if(!delArmed){delArmed=true; fDel.classList.add('armed'); fDel.textContent='再点一次，确认删除 '+editing.getAttribute('data-name'); delTimer=setTimeout(resetDel,3200); return;}
+    var delCard=editing; editing=null; resetDel(); closeEdit(); delCard.remove(); refresh();
+  });
+  document.getElementById('t1-edit-close').addEventListener('click',closeEdit);
+  document.addEventListener('click',function(e){if(wrap.classList.contains('open')&&!wrap.contains(e.target)&&!e.target.closest('.t1-btn-edit')&&e.target.id!=='t1-add') closeEdit();});
+  document.getElementById('t1-add').addEventListener('click',function(e){openEdit(null,e.currentTarget);});
+  document.getElementById('t1-check').addEventListener('click',function(){refresh(); openLog();});
+  document.getElementById('t1-edit-save').addEventListener('click',function(){
+    var name=fName.value.trim().toLowerCase();
+    if(!name||name.indexOf('.')<1){err.textContent='请填一个完整的域名，例如 cloudhome-demo.com';err.style.display='block';return;}
+    var dup=cards().some(function(c){return c!==editing&&(c.getAttribute('data-name')||'').toLowerCase()===name;});
+    if(dup){err.textContent='这个域名已经在监控列表里了。';err.style.display='block';return;}
+    var perVal=fPeriod.value.trim();
+    if(perVal!==''&&(isNaN(parseInt(perVal,10))||parseInt(perVal,10)<0)){err.textContent='续期周期请填 0 以上的数字，或留空。';err.style.display='block';return;}
+    var notVal=fNotify.value.trim();
+    if(notVal===''||isNaN(parseInt(notVal,10))||parseInt(notVal,10)<0||parseInt(notVal,10)>365){err.textContent='到期前提前通知天数请填 0 到 365 之间的数字。';err.style.display='block';return;}
+    var card=editing;
+    if(!card){
+      card=document.createElement('article');
+      card.className='t1-card item';
+      card.innerHTML='<div class="card-top"><span class="gtag t1-gtag"></span><button class="t1-btn-edit" type="button">编辑</button></div><div class="domain-line"><h3></h3><span class="badge b-ok">正常</span></div><div class="site-line">注册官网 <a class="m-site" href="#" target="_blank" rel="noopener"></a></div><p class="note-line">备注：<span class="m-note"></span></p><div class="t1-meta"><span>注册时间<b class="m-regdate"></b></span><span>到期时间<b class="m-exp"></b></span></div><div class="renew-line">续期周期<b class="m-period">—</b>· 通知时间<span class="m-notify">30</span> 天</div><div class="usage" style="display:none"><div class="u-top"><div class="u-bar"><i class="u-fill f-ok" style="width:0%"></i></div><span class="u-pct">0%</span></div><div class="u-txt"></div></div>';
+      grid.insertBefore(card,empty);
+      bindCard(card);
+    }
+    var grpVal=fGroup.value;
+    var ng=fNewGroup.value.trim();
+    if(ng){ if(groups.indexOf(ng)<0&&ng!=='未分组') groups.push(ng); grpVal=ng; }
+    var siteVal=fSite.value.trim();
+    if(siteVal&&!/^https?:\/\//i.test(siteVal)) siteVal='https://'+siteVal;
+    card.setAttribute('data-name',name);
+    card.setAttribute('data-period',perVal);
+    card.setAttribute('data-period-unit',fPeriodUnit.value);
+    card.setAttribute('data-notify',String(parseInt(notVal,10)));
+    card.setAttribute('data-exp',fExp.value||'');
+    card.setAttribute('data-group',grpVal);
+    card.setAttribute('data-regdate',fRegDate.value||'');
+    card.setAttribute('data-site',siteVal);
+    card.setAttribute('data-note',fNote.value.trim());
+    closeEdit(); refresh();
+  });
+  function bindCard(card){
+    card.querySelector('.t1-btn-edit').addEventListener('click',function(e){openEdit(card,e.currentTarget);});
+  }
+  cards().forEach(bindCard);
+
+  /* group manage */
+  var gmWrap=document.getElementById('t1-gm-wrap');
+  var gmList=document.getElementById('t1-gm-list');
+  var gmErr=document.getElementById('t1-gm-err');
+  var newInput=document.getElementById('g1-newgroup');
+  function renderGroupManage(){
+    gmList.innerHTML='';
+    var counts=groupCounts();
+    groups.forEach(function(g){
+      var row=document.createElement('div'); row.className='gm-row';
+      var inp=document.createElement('input'); inp.type='text'; inp.value=g; inp.setAttribute('aria-label','分组名');
+      inp.addEventListener('change',function(){
+        var nv=inp.value.trim();
+        if(!nv||nv===g){inp.value=g;return;}
+        if(groups.indexOf(nv)>-1||nv==='未分组'){gmErr.textContent='已经有叫「'+nv+'」的分组了。';gmErr.style.display='block';inp.value=g;return;}
+        gmErr.style.display='none';
+        cards().forEach(function(c){if(c.getAttribute('data-group')===g) c.setAttribute('data-group',nv);});
+        groups[groups.indexOf(g)]=nv;
+        if(curGroup===g) curGroup=nv;
+        refresh(); renderGroupManage();
+      });
+      var cnt=document.createElement('span'); cnt.className='gm-cnt'; cnt.textContent=(counts[g]||0)+' 个域名';
+      var del=document.createElement('button'); del.type='button'; del.className='gm-del'; del.textContent='删除分组';
+      del.addEventListener('click',function(){
+        cards().forEach(function(c){if(c.getAttribute('data-group')===g) c.setAttribute('data-group','未分组');});
+        groups.splice(groups.indexOf(g),1);
+        if(curGroup===g) curGroup='all';
+        refresh(); renderGroupManage();
+      });
+      row.appendChild(inp); row.appendChild(cnt); row.appendChild(del);
+      gmList.appendChild(row);
+    });
+    if(!groups.length){
+      var p=document.createElement('p'); p.style.cssText='color:#64746B;font-size:13px;margin:4px 0';
+      p.textContent='还没有自定义分组，在下面新建一个。';
+      gmList.appendChild(p);
+    }
+  }
+  function openGroupManage(focusNew){
+    gmErr.style.display='none'; newInput.value='';
+    renderGroupManage();
+    gmWrap.classList.add('open');
+    if(focusNew) newInput.focus();
+  }
+  manageBtn.addEventListener('click',function(){openGroupManage(false);});
+  document.getElementById('t1-gm-close').addEventListener('click',function(){gmWrap.classList.remove('open');});
+  gmWrap.addEventListener('click',function(e){if(e.target===gmWrap) gmWrap.classList.remove('open');});
+  document.getElementById('t1-gm-add').addEventListener('click',function(){
+    var nv=newInput.value.trim();
+    if(!nv){gmErr.textContent='先输入新分组的名字。';gmErr.style.display='block';return;}
+    if(groups.indexOf(nv)>-1||nv==='未分组'){gmErr.textContent='已经有叫「'+nv+'」的分组了。';gmErr.style.display='block';return;}
+    gmErr.style.display='none';
+    groups.push(nv); newInput.value='';
+    refresh(); renderGroupManage();
+  });
+
+  /* notify settings */
+  var notifyWrap=document.getElementById('t1-notify-wrap');
+  var notifyList=document.getElementById('t1-notify-list');
+  var notifyErr=document.getElementById('t1-notify-err');
+  function renderNotifyList(){
+    notifyList.innerHTML='';
+    cards().forEach(function(c){
+      var row=document.createElement('div'); row.className='nt-row';
+      var nm=document.createElement('span'); nm.className='nt-name'; nm.textContent=c.getAttribute('data-name')||'';
+      var inp=document.createElement('input');
+      inp.type='number'; inp.min='0'; inp.max='365';
+      inp.value=c.getAttribute('data-notify')||'30';
+      inp.setAttribute('aria-label',(c.getAttribute('data-name')||'')+' 的通知时间（天）');
+      inp.setAttribute('data-for',c.getAttribute('data-name')||'');
+      var unit=document.createElement('span'); unit.className='nt-unit'; unit.textContent='天前起每天通知';
+      row.appendChild(nm); row.appendChild(inp); row.appendChild(unit);
+      notifyList.appendChild(row);
+    });
+    if(!cards().length){
+      var p=document.createElement('p'); p.style.cssText='color:#64746B;font-size:13px;margin:4px 0';
+      p.textContent='还没有域名，先添加一个域名再来设置通知。';
+      notifyList.appendChild(p);
+    }
+  }
+  function openNotify(){
+    root.querySelectorAll('.t1-nav a[data-nav]').forEach(function(a){ a.classList.toggle('on',a.getAttribute('data-nav')==='notify'); });
+    if(titleEl) titleEl.textContent='通知设置';
+    notifyErr.style.display='none';
+    renderNotifyList();
+    notifyWrap.classList.add('open');
+  }
+  function closeNotify(){
+    notifyWrap.classList.remove('open');
+    root.querySelectorAll('.t1-nav a[data-nav]').forEach(function(a){
+      var k=a.getAttribute('data-nav');
+      a.classList.toggle('on',(k==='all'&&curStatus==='all')||(k==='warn'&&curStatus==='warn'));
+    });
+    if(titleEl) titleEl.textContent=(curStatus==='warn')?'即将到期':'监控总览';
+  }
+  document.getElementById('t1-notify-cancel').addEventListener('click',closeNotify);
+  notifyWrap.addEventListener('click',function(e){if(e.target===notifyWrap) closeNotify();});
+  document.getElementById('t1-notify-save').addEventListener('click',function(){
+    var byName={};
+    cards().forEach(function(c){byName[c.getAttribute('data-name')||'']=c;});
+    var bad='';
+    notifyList.querySelectorAll('input[data-for]').forEach(function(inp){
+      var v=parseInt(inp.value,10);
+      if(isNaN(v)||v<0||v>365){bad=inp.getAttribute('data-for');return;}
+      var c=byName[inp.getAttribute('data-for')];
+      if(c) c.setAttribute('data-notify',String(v));
+    });
+    if(bad){notifyErr.textContent='「'+bad+'」的通知时间要填 0 到 365 之间的天数。';notifyErr.style.display='block';return;}
+    closeNotify();
+    refresh();
+  });
+
+  /* check log */
+  var logWrap=document.getElementById('t1-log-wrap');
+  var logList=document.getElementById('t1-log-list');
+  function openLog(){
+    root.querySelectorAll('.t1-nav a[data-nav]').forEach(function(a){ a.classList.toggle('on',a.getAttribute('data-nav')==='log'); });
+    if(titleEl) titleEl.textContent='检测日志';
+    logList.innerHTML='';
+    var head=document.createElement('div'); head.className='log-head';
+    head.textContent='最近一次检测：今天 08:00 · 共 '+cards().length+' 个域名';
+    logList.appendChild(head);
+    cards().forEach(function(c){
+      var info=derive(c);
+      var row=document.createElement('div'); row.className='log-row';
+      var nm=document.createElement('span'); nm.className='lg-name'; nm.textContent=c.getAttribute('data-name')||'';
+      var bd=document.createElement('span'); bd.className='badge '+info.cls; bd.textContent=info.label;
+      var dy=document.createElement('span'); dy.className='lg-days';
+      dy.textContent=info.days===null?'到期日未填':(info.days<0?'已过期 '+Math.abs(info.days)+' 天':'剩余 '+info.days+' 天');
+      row.appendChild(nm); row.appendChild(bd); row.appendChild(dy);
+      logList.appendChild(row);
+    });
+    if(!cards().length){
+      var p=document.createElement('p'); p.style.cssText='color:#64746B;font-size:13px;margin:4px 0';
+      p.textContent='还没有域名，没有可显示的检测记录。';
+      logList.appendChild(p);
+    }
+    logWrap.classList.add('open');
+  }
+  function closeLog(){
+    logWrap.classList.remove('open');
+    root.querySelectorAll('.t1-nav a[data-nav]').forEach(function(a){
+      var k=a.getAttribute('data-nav');
+      a.classList.toggle('on',(k==='all'&&curStatus==='all')||(k==='warn'&&curStatus==='warn'));
+    });
+    if(titleEl) titleEl.textContent=(curStatus==='warn')?'即将到期':'监控总览';
+  }
+  document.getElementById('t1-log-close').addEventListener('click',closeLog);
+  logWrap.addEventListener('click',function(e){if(e.target===logWrap) closeLog();});
+
+  root.querySelectorAll('.t1-nav a[data-nav]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      var k=a.getAttribute('data-nav');
+      if(k==='all') setStatus1('all');
+      else if(k==='warn') setStatus1('warn');
+      else if(k==='notify') openNotify();
+      else if(k==='log') openLog();
+    });
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
